@@ -56,10 +56,9 @@ class TestBuildRapido(unittest.TestCase):
                 linhas = arquivo.read_text(encoding="utf-8").splitlines()
                 opcoes = [shlex.split(linha, comments=True) for linha in linhas]
                 objdir = f"mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-dobra-{variante}"
-                self.assertCountEqual(
-                    [opcao for opcao in opcoes if opcao],
-                    [linha.split() for linha in [objdir, *comum, *extras]],
-                )
+                previsto = [linha.split() for linha in [objdir, *comum, *extras]]
+                if sorted(opcao for opcao in opcoes if opcao) != sorted(previsto):
+                    self.fail("O mozconfig diverge da configuração revisada.")
 
     def test_variantes(self):
         full = dict(DEV, MOZ_OPTIMIZE="1", CARGO_PROFILE_RELEASE_OPT_LEVEL="2")
