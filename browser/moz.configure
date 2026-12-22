@@ -11,7 +11,29 @@ imply_option("MOZ_NORMANDY", True)
 imply_option("MOZ_PROFILE_MIGRATOR", True)
 
 
-imply_option("MOZ_APP_VENDOR", "Mozilla")
+option("--enable-dobra-dev", help="Build an isolated Dobra development browser")
+set_config("MOZ_DOBRA_DEV", True, when="--enable-dobra-dev")
+
+
+@depends("--enable-dobra-dev")
+def browser_vendor(dobra_dev):
+    return "Dobra" if dobra_dev else "Mozilla"
+
+
+imply_option("MOZ_APP_VENDOR", browser_vendor)
+with only_when("--enable-dobra-dev"):
+    imply_option("MOZ_APP_PROFILE", "DobraDev")
+    imply_option("MOZ_APP_REMOTINGNAME", "dobradev-dobra-dev")
+    imply_option("--with-app-basename", "DobraDev")
+    imply_option("--with-app-name", "dobradev")
+    imply_option("--with-branding", "browser/branding/dobra-dev")
+    imply_option("--with-distribution-id", "io.github.personed")
+    imply_option("--enable-update-channel", "dobra-dev")
+    imply_option("--enable-artifact-builds", False)
+    imply_option("--enable-updater", False)
+    imply_option("--enable-default-browser-agent", False)
+    imply_option("--enable-official-branding", False)
+
 imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
 # Include the DevTools client, not just the server (which is the default)
 imply_option("MOZ_DEVTOOLS", "all")
@@ -140,6 +162,7 @@ set_config("NSIS_INSTALLER_DEFINES", nsis_installer_defines)
     notification_server_flag,
     push_notification_helper_flag,
     nsis,
+    "--enable-dobra-dev",
     llvm_symbolizer,
     clang_rt_asan_lib_path,
     moz_no_debug_rtl,
@@ -175,6 +198,7 @@ def package_manifest_defines(
     notification_server,
     push_notification_helper,
     makensis,
+    dobra_dev,
     llvm_symbolizer,
     clang_rt_asan_lib_path,
     no_debug_rtl,
@@ -222,7 +246,9 @@ def package_manifest_defines(
         defines.append("-DMOZ_NOTIFICATION_SERVER=1")
     if push_notification_helper:
         defines.append("-DMOZ_PUSH_NOTIFICATION_HELPER=1")
-    if makensis:
+    if dobra_dev:
+        defines.append("-DMOZ_DOBRA_DEV=1")
+    elif makensis:
         defines.append("-DHAVE_MAKENSISU=1")
     if llvm_symbolizer:
         defines.append(f"-DLLVM_SYMBOLIZER={basename(llvm_symbolizer)}")

@@ -26,7 +26,8 @@ DIRS += [
     "app",
 ]
 
-if CONFIG["MAKENSISU"]:
+# The Firefox setup and uninstall helpers modify Firefox's registry keys.
+if CONFIG["MAKENSISU"] and not CONFIG["MOZ_DOBRA_DEV"]:
     DIRS += ["installer/windows"]
 
 TEST_DIRS += [
