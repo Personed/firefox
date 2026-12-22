@@ -26,11 +26,7 @@ jobs:
           fetch-depth: 2
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /dobra/ci/rapida.sh
-            /dobra/mozconfig.dev
-            /dobra/mozconfig.full
-            /dobra/verificar_build.py
-            /dobra/test_build_rapido.py
+            /dobra/
       - name: Testar a configuração sem rede
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
