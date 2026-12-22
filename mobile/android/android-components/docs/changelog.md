@@ -46,6 +46,8 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Renamed `HttpURLConnectionClient` to `HttpUrlConnectionClient`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **support-utils**
   * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+  * ⚠️ **Breaking change**: Removed `String.isAmexCardNumber()`, `requiredSecurityCodeLength(cardNumber)`, `AMEX_SECURITY_CODE_LENGTH` and `DEFAULT_SECURITY_CODE_LENGTH`. Use `String.creditCardNetworkType()` with `CreditCardNetworkType.securityCodeLength`, `CreditCardNetworkType.isValidSecurityCode()` and `CreditCardNetworkType.MAX_SECURITY_CODE_LENGTH` instead. To check for an American Express card, compare `creditCardNetworkType()` with `CreditCardNetworkType.AMEX`. [Bug 2094922](https://bugzilla.mozilla.org/show_bug.cgi?id=2094922)
+  * 🆕 Added `String.creditCardNetworkType()`, which returns the `CreditCardNetworkType` of a credit card number, or `GENERIC` if it does not match a recognized network. Added `CreditCardNetworkType.securityCodeLength`, `CreditCardNetworkType.isValidSecurityCode()` and `CreditCardNetworkType.MAX_SECURITY_CODE_LENGTH` to check a security code against the rules of its network. [Bug 2094922](https://bugzilla.mozilla.org/show_bug.cgi?id=2094922)
 * **service-firefox-accounts**
   * ⚠️ **Breaking change**: Moved `FxaService` and `FxaScope` to `concept-firefox-accounts`. Add the `org.mozilla.components:concept-firefox-accounts` dependency and import both types from `mozilla.components.concept.fxa`. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
 * **concept-sync**
@@ -59,6 +61,8 @@ permalink: /changelog/
   * 🆕 Added `detectDrag`, and updated draggable grids to keep their drag when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
 * **feature-keyboardshortcut**
   * 🆕 Added `KeyboardShortcutFeature` to allow handling keyboard shortcuts in the browser. [Bug 1921161](https://bugzilla.mozilla.org/show_bug.cgi?id=1921161)
+* **feature-media**
+  * ⚠️ **Behavior change**: The notification of `RecordingDevicesMiddleware` now opens its launcher intent with `SwitchTabIntent.ACTION_SWITCH_TAB` and the ID of a recording tab in `SwitchTabIntent.EXTRA_TAB_ID`, the selected one if it is recording. Apps need to handle that intent, as they do for the media notification, to bring the user to that tab. Apps that don't keep opening on their current screen. [Bug 2106799](https://bugzilla.mozilla.org/show_bug.cgi?id=2106799)
 
 # 163.0
 * **compose-base**

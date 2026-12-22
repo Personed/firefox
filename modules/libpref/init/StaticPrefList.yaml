@@ -7709,7 +7709,7 @@
 # The ratio of cache misses at which to fail a profile frame
 - name: gfx.canvas.accelerated.profile-cache-miss-ratio
   type: AtomicFloat
-  value: 0.66
+  value: 0.76
   mirror: always
 
 # The maximum size of the GPU path cache in MB.
@@ -10317,6 +10317,13 @@
 
   # Experimental support for the JSON.parse options argument in JavaScript.
 - name: javascript.options.experimental.json_parse_options
+  type: bool
+  value: false
+  mirror: always
+  set_spidermonkey_pref: startup
+
+  # Experimental support for regular expression global mode cache in JavaScript.
+- name: javascript.options.experimental.regexp_global_mode_cache
   type: bool
   value: false
   mirror: always
@@ -13957,11 +13964,6 @@
 
 #ifdef MOZ_WEBSPEECH
 - name: media.webspeech.synth.force_global_queue
-  type: bool
-  value: false
-  mirror: always
-
-- name: media.webspeech.test.enable
   type: bool
   value: false
   mirror: always
