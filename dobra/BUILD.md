@@ -77,9 +77,12 @@ No Linux, use o Firefox oficial da mesma versão extraído em diretório separad
 
 ```sh
 python3 dobra/testar_perfis_linux.py "$FIREFOX_REFERENCIA" obj-dobra-dev/dist/bin/dobradev
+python3 dobra/testar_perfis_linux.py --automatico "$FIREFOX_REFERENCIA" obj-dobra-dev/dist/bin/dobradev
 ```
 
-O ensaio cria HOME e diretórios XDG temporários. Cada processo registra um perfil chamado `d04` sem receber um caminho de perfil. Em modo offline, um servidor em loopback só libera as páginas quando as duas requisições chegam. Cada página grava um valor diferente na mesma origem. Após encerrar e reabrir os navegadores, o teste confere o valor renderizado, arquivos do perfil vizinho, atalhos e associações XDG de teste. O processo usa `--no-remote` e modo sem interface. Ainda é preciso exercitar o encaminhamento do sistema e a interface.
+Os dois ensaios criam HOME e diretórios XDG temporários. O primeiro usa `--no-remote` e registra um perfil chamado `d04` em cada navegador sem fornecer um caminho. O segundo inicia uma sessão privada com `dbus-daemon` e deixa os dois produtos escolherem os perfis automaticamente, sem `-P` ou `--no-remote`. Nessa máquina de teste, a variante usa `~/.dobradev` e a referência usa `~/.config/mozilla/firefox`, dentro do HOME descartável.
+
+Em modo offline, um servidor em loopback só libera as páginas quando as duas requisições chegam. Cada página grava um valor diferente na mesma origem. Após encerrar e reabrir os navegadores, o teste confere o valor renderizado, arquivos do perfil vizinho, atalhos e associações XDG de teste. Os resultados sem interface ainda precisam de confirmação no desktop e no encaminhamento de links do sistema.
 
 Em máquina de teste exclusiva para cada alvo, salve o estado inicial dos perfis, atalhos e associações HTTP e HTTPS. Inicie os dois navegadores em modo offline, sem definir padrão e sem migrar dados. Abra a página local em ambos, encerre, reinicie e confirme a separação. Repita sem forçar `--no-remote` e confira o destino ao abrir um link no sistema.
 

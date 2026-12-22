@@ -12,6 +12,7 @@ import tempfile
 import threading
 import zlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -50,7 +51,7 @@ class Pagina(BaseHTTPRequestHandler):
 
 def executar(binario, ambiente, *args):
     processo = subprocess.run(
-        [binario, "--headless", "--offline", "--no-remote", *args],
+        [binario, "--headless", "--offline", *args],
         check=False,
         cwd=ambiente["HOME"],
         env=ambiente,
@@ -65,7 +66,7 @@ def executar(binario, ambiente, *args):
 def criar_perfil(binario, ambiente):
     raiz = Path(ambiente["HOME"])
     existentes = set(raiz.rglob("profiles.ini"))
-    executar(binario, ambiente, "-CreateProfile", "d04")
+    executar(binario, ambiente, "--no-remote", "-CreateProfile", "d04")
     novos = set(raiz.rglob("profiles.ini")) - existentes
     if len(novos) != 1:
         sys.exit("O navegador não criou um registro de perfis independente.")
@@ -80,11 +81,13 @@ def criar_perfil(binario, ambiente):
 
 def abrir(produto, binario, ambiente, porta, fase):
     imagem = Path(ambiente["HOME"]) / f"{produto}-{fase}.png"
+    perfil = (
+        [] if "DBUS_SESSION_BUS_ADDRESS" in ambiente else ["--no-remote", "-P", "d04"]
+    )
     executar(
         binario,
         ambiente,
-        "-P",
-        "d04",
+        *perfil,
         "--screenshot",
         str(imagem),
         "--window-size",
@@ -98,7 +101,39 @@ def abrir(produto, binario, ambiente, porta, fase):
         sys.exit(f"{produto} falhou na leitura isolada da página em {fase}.")
 
 
-def testar(raiz, servidor, binarios):
+def iniciar_sessao(ambiente, recursos):
+    bus = recursos.enter_context(
+        subprocess.Popen(
+            ["dbus-daemon", "--session", "--nofork", "--print-address=1"],
+            env=ambiente,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+    )
+    recursos.callback(bus.terminate)
+    endereco = bus.stdout.readline().strip()
+    if not endereco:
+        sys.exit("Falha ao iniciar a sessão D-Bus descartável.")
+    ambiente["DBUS_SESSION_BUS_ADDRESS"] = endereco
+
+
+def perfis_automaticos(raiz):
+    locais = {
+        "firefox": raiz / ".config/mozilla/firefox",
+        "dobradev": raiz / ".dobradev",
+    }
+    if {p.parent for p in raiz.rglob("profiles.ini")} != set(locais.values()):
+        sys.exit("Conjunto inesperado de registros de perfil.")
+    perfis = {}
+    for produto, pasta in locais.items():
+        ativos = list(pasta.glob("*/prefs.js"))
+        if len(ativos) != 1:
+            sys.exit(f"Registro automático inesperado para {produto}.")
+        perfis[produto] = ativos[0].parent
+    return perfis
+
+
+def testar(raiz, servidor, binarios, automatico, recursos):
     ambiente = {
         "HOME": str(raiz),
         "PATH": "/usr/bin:/bin",
@@ -132,8 +167,11 @@ def testar(raiz, servidor, binarios):
         }
 
     antes = associacoes()
-    perfis = {p: criar_perfil(b, ambiente) for p, b in binarios.items()}
-    print("Registros independentes com o mesmo nome de perfil OK")
+    if automatico:
+        iniciar_sessao(ambiente, recursos)
+    else:
+        perfis = {p: criar_perfil(b, ambiente) for p, b in binarios.items()}
+        print("Registros independentes com o mesmo nome de perfil OK")
     porta = servidor.server_port
     servidor.barreira = threading.Barrier(2)
     with ThreadPoolExecutor(2) as pool:
@@ -144,6 +182,9 @@ def testar(raiz, servidor, binarios):
         for tarefa in tarefas:
             tarefa.result()
     print("Duas páginas simultâneas em modo offline OK")
+    if automatico:
+        perfis = perfis_automaticos(raiz)
+        print("Perfis automáticos em sessão D-Bus descartável OK")
     servidor.barreira = None
     for produto, binario in binarios.items():
         outro = perfis["firefox" if produto == "dobradev" else "dobradev"]
@@ -157,6 +198,8 @@ def testar(raiz, servidor, binarios):
         if copia != [p.read_bytes() for p in arquivos]:
             sys.exit("O reinício alterou arquivos do outro produto.")
         print(produto, "reinício e armazenamento da mesma origem OK")
+    if automatico and perfis != perfis_automaticos(raiz):
+        sys.exit("O navegador não reutilizou o perfil automático.")
     if antes != associacoes():
         sys.exit("Atalhos ou associações XDG alterados.")
     print("Atalhos e associações XDG no ambiente de teste OK")
@@ -166,17 +209,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("firefox", type=Path)
     parser.add_argument("dobradev", type=Path)
+    parser.add_argument(
+        "--automatico",
+        action="store_true",
+        help="Usar perfis automáticos e D-Bus privado",
+    )
     args = parser.parse_args()
     if sys.platform != "linux":
         parser.error(
             "Este ensaio usa o modelo de perfis e as associações XDG do Linux."
         )
-    binarios = {p: b.resolve(strict=True) for p, b in vars(args).items()}
-    with tempfile.TemporaryDirectory() as pasta:
+    binarios = {p: getattr(args, p).resolve(strict=True) for p in CORES}
+    with tempfile.TemporaryDirectory() as pasta, ExitStack() as recursos:
         with ThreadingHTTPServer(("127.0.0.1", 0), Pagina) as servidor:
             threading.Thread(target=servidor.serve_forever, daemon=True).start()
             try:
-                testar(Path(pasta).resolve(), servidor, binarios)
+                testar(
+                    Path(pasta).resolve(), servidor, binarios, args.automatico, recursos
+                )
             finally:
                 servidor.shutdown()
 
