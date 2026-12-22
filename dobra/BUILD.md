@@ -73,6 +73,8 @@ O bootstrap reutiliza ferramentas em `MOZBUILD_STATE_PATH` (normalmente `~/.mozb
 
 ## Validar sem conta
 
+Para a suíte curta isolada e a execução local da compilação otimizada, consulte o [roteiro de D05](ci/README.md).
+
 No Linux, use o Firefox oficial da mesma versão extraído em diretório separado e verificado conforme [D01](BASE.md). Forneça os dois executáveis ao [ensaio de perfis](testar_perfis_linux.py).
 
 ```sh
