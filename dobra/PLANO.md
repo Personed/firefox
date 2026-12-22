@@ -16,6 +16,8 @@ A numeração D identifica tarefas e a numeração R identifica requisitos. **P0
 
 Produzir uma compilação isolada e uma decisão documentada sobre marca, distribuição e uso dos serviços oficiais.
 
+O [inventário de conexões de D06](CONEXOES.md) distingue a configuração estática da medição de rede e registra os critérios de privacidade.
+
 | Tarefa | Prioridade | Requisito | Depende de |
 | --- | --- | --- | --- |
 | [D01 · Fixar a base estável e ensaiar uma atualização da Mozilla](https://github.com/Personed/firefox/issues/2) | P0 | R01 | Início |
