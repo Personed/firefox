@@ -42,6 +42,10 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] != "cocoa":
     )
     FINAL_TARGET_FILES.defaults.pref += ["!channel-prefs.js"]
 
+icon_dir = CONFIG["MOZ_BRANDING_DIRECTORY"]
+if CONFIG["MOZ_DOBRA_DEV"]:
+    icon_dir = "browser/branding/unofficial"
+
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
     mac_app_name = CONFIG["MOZ_APP_DISPLAYNAME"]
     if CONFIG["MOZ_DEBUG"]:
@@ -70,7 +74,7 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
         lproj_root = ab_cd.replace("-", "_")
     else:
         lproj_root = ab_cd.split("-")[0]
-    branding = f"/{CONFIG['MOZ_BRANDING_DIRECTORY']}"
+    branding = f"/{icon_dir}"
     extra_files = [
         (f"{branding}/firefox.icns", "Resources/firefox.icns"),
         (f"{branding}/document.icns", "Resources/document.icns"),
@@ -275,7 +279,7 @@ if CONFIG["MOZ_LINUX_32_SSE2_STARTUP_ERROR"]:
 for icon in ("firefox", "document", "newwindow", "newtab", "pbmode", "document_pdf"):
     DEFINES[icon.upper() + "_ICO"] = '"%s/%s/%s.ico"' % (
         TOPSRCDIR,
-        CONFIG["MOZ_BRANDING_DIRECTORY"],
+        icon_dir,
         icon,
     )
 
