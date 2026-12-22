@@ -6,4 +6,6 @@ mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-dobra-dev
 ac_add_options --enable-application=browser
 ac_add_options --enable-dobra-dev
 ac_add_options --disable-optimize
+# Keep Rust's dead code elimination for the libgkrust networking check.
+ac_add_options RUSTC_OPT_LEVEL=1
 ac_add_options --disable-debug-symbols

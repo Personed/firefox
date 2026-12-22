@@ -27,6 +27,7 @@ def divergencias(config, otimizado):
         "MOZ_REQUIRE_SIGNING": "1",
         "MOZ_SERVICES_SYNC": "1",
         "COMPILE_ENVIRONMENT": "1",
+        "CARGO_PROFILE_RELEASE_OPT_LEVEL": "2" if otimizado else "1",
     }
     if config.get("OS_ARCH") == "Darwin":
         esperado["MOZ_MACBUNDLE_ID"] = "io.github.personed.dobradev"

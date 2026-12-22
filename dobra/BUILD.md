@@ -37,6 +37,8 @@ São referências de capacidade para um build por vez. Reserve espaço adicional
 git rev-parse HEAD
 git status --short
 ./mach --no-interactive bootstrap --application-choice browser --no-system-changes
+rustup toolchain install 1.95.0 --profile minimal
+export RUSTUP_TOOLCHAIN=1.95.0
 rustc --version
 cargo --version
 ```
@@ -45,7 +47,7 @@ Se o bootstrap instalar ferramentas, reabra o terminal com o PATH indicado. Regi
 
 ## Compilar
 
-Para desenvolvimento use [mozconfig.dev](mozconfig.dev), sem otimização e sem símbolos de depuração.
+Para desenvolvimento use [mozconfig.dev](mozconfig.dev), com C/C++ sem otimização, Rust em nível 1 e sem símbolos de depuração. Usamos a versão de Rust da [toolchain da base](../taskcluster/kinds/toolchain/rust.yml). No Linux, o ensaio inicial com Rust 1.100.1 e nível 0 reteve referências a `recv` e `send` na biblioteca estática. O teste `check_networking` recusou essa saída. A verificação precisa passar sem exceções.
 
 ```sh
 export MOZCONFIG="$PWD/dobra/mozconfig.dev"
