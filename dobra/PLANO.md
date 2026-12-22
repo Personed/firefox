@@ -6,6 +6,7 @@ A numeração D identifica tarefas e a numeração R identifica requisitos. **P0
 
 ## Como iniciar
 
+- A [base de desenvolvimento](BASE.md) registra a tag, a linha de integração e o ensaio de atualização de D01.
 - Engenharia de plataforma começa por D01 e avança em D04, D05 e D06. Manter uma base sem personalizações para comparação.
 - A pessoa responsável pela distribuição verifica os serviços em D02 e a marca em D03. Falta de resposta sobre acesso mantém o envio real pendente. Trabalho local pode seguir.
 - Assim que existir build própria, dividir a execução em interface, serviços e dados locais. Assinatura e recuperação começam em D35 antes da candidata.

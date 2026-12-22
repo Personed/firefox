@@ -4,7 +4,7 @@
 
 ## Ponto de partida
 
-O fork [Personed/firefox](https://github.com/Personed/firefox) partiu de [b5b8c8bc](https://github.com/Personed/firefox/commit/b5b8c8bc91218839a01908264908d0899c57e06a). A versão em [browser/config/version.txt](https://github.com/Personed/firefox/blob/b5b8c8bc91218839a01908264908d0899c57e06a/browser/config/version.txt) é **164.0a1**. Serve para reconhecer a árvore. D01 seleciona e registra uma revisão estável para compilação e distribuição. Os nomes de módulos Dobra e os contratos a seguir são propostas. A árvore original permanece sem implementação desses módulos.
+O fork [Personed/firefox](https://github.com/Personed/firefox) partiu de [b5b8c8bc](https://github.com/Personed/firefox/commit/b5b8c8bc91218839a01908264908d0899c57e06a). A versão em [browser/config/version.txt](https://github.com/Personed/firefox/blob/b5b8c8bc91218839a01908264908d0899c57e06a/browser/config/version.txt) é **164.0a1**. A `main` permanece para exploração. [D01](dobra/BASE.md) fixa o Firefox Release **162.0.2** para a primeira compilação na linha `dobra/estavel`. Os nomes de módulos Dobra e os contratos a seguir são propostas. A árvore original permanece sem implementação desses módulos.
 
 **Decisões permanentes.** Preservar Gecko, SpiderMonkey, isolamento, gerenciador de senhas, cliente de contas e motores do Sync. Usar a UI desktop existente. Nenhum processo auxiliar residente, WebView de login, serviço de IA, backend de autenticação, banco compartilhado, relay ou servidor próprio. Somente CI e hospedagem de artefatos estáticos no lado da distribuição.
 
