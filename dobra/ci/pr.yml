@@ -1,0 +1,39 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+name: Dobra Dev
+on:
+  pull_request:
+    branches: [dobra/estavel]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dobra-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  configuracao:
+    if: github.repository == 'Personed/firefox'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /dobra/ci/rapida.sh
+            /dobra/mozconfig.dev
+            /dobra/mozconfig.full
+            /dobra/verificar_build.py
+            /dobra/test_build_rapido.py
+      - name: Testar a configuração sem rede
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE_SHA:dobra/ci/rapida.sh" > "$RUNNER_TEMP/dobra-ci.sh"
+          bash "$RUNNER_TEMP/dobra-ci.sh"
