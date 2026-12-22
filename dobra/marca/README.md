@@ -2,7 +2,7 @@
 
 ![Assinatura e paleta do Dobra](prancha.webp)
 
-**Volte ao que importa.** O nome se lê DÓ-bra. É o gesto de dobrar o canto da página para lembrar de onde continuar. O nome do produto é Dobra. No desenho da assinatura ele aparece em minúsculas. Usar “navegador Dobra” quando o contexto exigir. O nome técnico proposto é `dobra`. A verificação de marca e de identificadores de plataforma está na [D03](https://github.com/Personed/firefox/issues/4).
+**Volte ao que importa.** O nome se lê DÓ-bra. É o gesto de dobrar o canto da página para lembrar de onde continuar. O nome do produto é Dobra. No desenho da assinatura ele aparece em minúsculas. Usar “navegador Dobra” quando o contexto exigir. O nome técnico proposto é `dobra`. A [pesquisa preliminar de D03](../IDENTIDADE.md) mantém nome e símbolo provisórios para desenvolvimento. Acompanhe a [revisão de marca e identificadores](https://github.com/Personed/firefox/issues/4).
 
 ## Sistema de marca
 
