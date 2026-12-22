@@ -1,3 +1,45 @@
+# Dobra · instruções do fork Personed/firefox
+
+Estas orientações valem para o Dobra. A seção original da Mozilla permanece abaixo e continua aplicável ao código herdado. No trabalho do fork, use o rastreador e os destinos de revisão do próprio fork.
+
+## Antes de editar
+
+1. Leia [PRD](PRD.md), [SDD](SDD.md), [plano](dobra/PLANO.md), [validação](dobra/VALIDACAO.md) e os arquivos de instrução dos diretórios envolvidos. Para UI leia também o [guia da marca](dobra/marca/README.md).
+2. Abra a [issue principal](https://github.com/Personed/firefox/issues/1) e a tarefa selecionada. Identifique requisitos, dependências e critérios. Comece pelas tarefas liberadas de maior risco. Se o acesso de produção estiver pendente, avance nas partes independentes e mantenha explícita a lacuna de validação.
+3. Confirme o checkout, a referência da Mozilla escolhida em D01, os remotos e o estado local. Preserve o trabalho existente. Use branch curta `dobra/dNN-descricao` e PR para `Personed/firefox` na linha de integração correta. Em forks, confira o destino padrão antes de abrir o PR. Não enviar alterações, issues, notificações ou jobs à Mozilla sem autorização específica.
+4. Antes de implementar, registre o comportamento observável e o teste que vai demonstrá-lo. Para uma correção, reproduza em perfil descartável. Prefira alteração pequena e reversível apoiada em componentes existentes. Não misture atualização da Mozilla, refatoração ampla e mudança visual no mesmo PR.
+
+## Invariantes
+
+- Preservar Conta Mozilla e Firefox Sync nativos. Não fornecer backend, proxy, cofre, página de credenciais, chave de serviço privada, ID de cliente copiado para se passar por outro produto ou mecanismo de sincronização paralelo. Nunca alterar regras de origem, proteções, criptografia ou canais oficiais para contornar uma restrição. Validar elegibilidade em D02 e interop em D13 antes da promoção.
+- Permitir uso sem login. Não exigir VPS, conexão com um serviço do Dobra, coleta de telemetria própria ou dependência remota para iniciar, buscar localmente ou recuperar a sessão.
+- Usar apenas perfis isolados e dados sintéticos. Credenciais reais não entram em CI. Testes contra serviços oficiais exigem decisão documentada e autorização. Não gravar credenciais, códigos, tokens, caminhos pessoais, notas ou URLs de usuários em logs, commits, imagens, issues ou diagnósticos.
+- Não usar Sync, favoritos, títulos de página, nomes de dispositivo ou preferências sincronizáveis para transportar a organização do Dobra. Excluir janelas privativas e dados de outras identidades. Não confundir um Espaço com isolamento de perfil.
+- Não desativar sandbox, isolamento de sites, validação de certificados, assinaturas, proteção contra sites maliciosos, controles de identidade ou permissões para aprovar um teste. Não herdar endpoints de atualização de binários oficiais nem distribuir marcas oficiais.
+- Restringir mensagens privilegiadas ao contexto correto. Validar no processo pai e usar as primitivas de navegação da base. Não expor uma ponte de automação para conteúdo web. Não editar arquivos gerados quando existe fonte canônica.
+- Trabalhar com tokens semânticos, Fluent, teclado, leitor de tela, contraste forçado e movimento reduzido. Não esconder indicador de origem ou permissão. Evitar banners, painéis vazios, fontes remotas e elementos que gastem espaço sem função.
+
+## Verificações proporcionais ao diff
+
+No checkout completo, registrar comandos, SHA e resultado. Conferir a disponibilidade dos caminhos na revisão de D01. Usar `./mach help` para resolver diferenças. Para comandos longos, guardar saída em `artifacts/` local, conforme as regras abaixo. Não commitar logs.
+
+| Mudança | Verificação mínima |
+| --- | --- |
+| Planejamento do fork | Conferir links, IDs, pré-requisitos, critérios, leitura de SVG e JSON e contraste das cores. O material de produto em `dobra/` é independente do site Firefox Source Docs. |
+| Código | Formatação e lint dos caminhos alterados, suíte de regressão específica, build adequada ao delta e `./mach test --auto` quando aplicável. Nunca confundir testes selecionados com cobertura total. |
+| Conta ou Sync | Testes pertinentes de `services/fxaccounts/tests/` e `services/sync/tests/` em ambiente isolado. Executar S01–S08 na homologação autorizada. |
+| Login de sites | Suítes afetadas de `toolkit/components/passwordmgr/test/` e S02/S03. Não exportar senhas. |
+| UI, aba ou sessão | Testes do componente e de restauração. Exercitar ambas as orientações, mensagem alternativa da barra de endereços quando aplicável, teclado, temas e dois idiomas. |
+| Instalação ou atualização | Repetir F01, F08, assinatura, hash, compatibilidade, fontes e recuperação por plataforma. Evitar artefatos de publicação em jobs de PR. |
+
+## Encerramento
+
+Anexar à issue o requisito, o diff relevante, os comandos, resultados, riscos, reversão e evidência sanitizada. Distinguir protótipo, implementação, validação simulada, validação real e bloqueio. Não fechar por número de commits, presença de flag, screenshot isolada ou CI verde sem exercício do fluxo. Atualizar o documento correspondente quando mudar um contrato. Manter o painel #1 consistente.
+
+Não forçar a branch compartilhada, publicar releases, obter credenciais de distribuição, aprovar custos ou contatar terceiros sob o pretexto de concluir um plano. Essas ações dependem de autorização específica. Em caso de problema sensível, usar o processo privado de segurança do mantenedor.
+
+---
+
 # Global instructions
 Limit the amount of comments you put in the code to a strict minimum. You should almost never add comments, except sometimes on non-trivial code, function definitions if the arguments aren't self-explanatory, and class definitions and their members.
 
