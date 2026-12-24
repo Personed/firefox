@@ -1319,6 +1319,24 @@ static nsLiteralCString sImgSrcMozRemoteImageAllowList[] = {
     "chrome://global/content/aboutProcesses.html"_ns,
     "chrome://mozapps/content/handling/appChooser.xhtml"_ns,
 };
+// img-src moz-page-thumb:
+static nsLiteralCString sImgSrcMozPageThumbAllowList[] = {
+    "about:aichatcontent"_ns,
+    "about:home"_ns,
+    "about:newtab"_ns,
+    "about:smartpage"_ns,
+    "chrome://browser/content/aiwindow/aiChatContent.html"_ns,
+    "chrome://browser/content/aiwindow/aitab.html"_ns,
+};
+// img-src moz-newtab-wallpaper:
+static nsLiteralCString sImgSrcMozNewtabWallpaperAllowList[] = {
+    "about:home"_ns,
+    "about:newtab"_ns,
+};
+// img-src moz-extension:
+static nsLiteralCString sImgSrcMozExtensionAllowList[] = {
+    "chrome://browser/content/sidebar/sidebar-customize.html"_ns,
+};
 // img-src data: blob:
 static nsLiteralCString sImgSrcDataBlobAllowList[] = {
     "about:addons"_ns,
@@ -1642,6 +1660,24 @@ class ImgSrcVisitor : public AllowBuiltinSrcVisitor {
       }
     }
 
+    if (scheme == u"moz-page-thumb"_ns) {
+      if (CheckAllowList(sImgSrcMozPageThumbAllowList)) {
+        return true;
+      }
+    }
+
+    if (scheme == u"moz-newtab-wallpaper"_ns) {
+      if (CheckAllowList(sImgSrcMozNewtabWallpaperAllowList)) {
+        return true;
+      }
+    }
+
+    if (scheme == u"moz-extension"_ns) {
+      if (CheckAllowList(sImgSrcMozExtensionAllowList)) {
+        return true;
+      }
+    }
+
     // data: and blob: can be used to decode arbitrary images.
     if (scheme == u"data"_ns || scheme == u"blob") {
       if (CheckAllowList(sImgSrcDataBlobAllowList)) {
@@ -1855,8 +1891,6 @@ void nsContentSecurityUtils::AssertAboutPageHasCSP(Document* aDocument) {
       "about:blank"_ns,
       // about:srcdoc is a special about page -> no CSP
       "about:srcdoc"_ns,
-      // about:logo just displays the firefox logo -> no CSP
-      "about:logo"_ns,
       // about:sync is a special mozilla-signed developer addon with low usage
       // ->
       // no CSP

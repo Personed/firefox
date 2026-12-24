@@ -4519,11 +4519,12 @@ nsContainerFrame* NS_NewGridContainerFrame(PresShell* aPresShell,
 
 /*static*/ const nsRect& nsGridContainerFrame::GridItemCB(nsIFrame* aChild) {
   MOZ_ASSERT(aChild->IsAbsolutelyPositioned());
+  static constexpr nsRect sEmpty;
   nsRect* cb = aChild->GetProperty(GridItemContainingBlockRect());
   MOZ_ASSERT(cb,
              "this method must only be called on grid items, and the grid "
              "container should've reflowed this item by now and set up cb");
-  return *cb;
+  return cb ? *cb : sEmpty;
 }
 
 void nsGridContainerFrame::AddImplicitNamedAreasInternal(
@@ -6571,7 +6572,6 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
     }
 
     nsIFrame* child = gridItem.mFrame;
-    uint32_t baselineTrack = kAutoLine;
     auto state = ItemState(0);
     const auto childWM = child->GetWritingMode();
 
@@ -6630,13 +6630,10 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
           }
         }
         if (validCombo) {
-          const GridArea& area = gridItem.mArea;
           if (alignContent == StyleAlignFlags::BASELINE) {
             state |= ItemState::eFirstBaseline | ItemState::eContentBaseline;
-            baselineTrack = area.mRows.mStart;
           } else if (alignContent == StyleAlignFlags::LAST_BASELINE) {
             state |= ItemState::eLastBaseline | ItemState::eContentBaseline;
-            baselineTrack = area.mRows.mEnd - 1;
           }
         }
       }
@@ -6658,6 +6655,7 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
       auto sameSideInBaselineWM =
           containerWM.ParallelAxisStartsOnSameSide(mAxis, baselineWM);
       auto baselineSharingGroup = BaselineSharingGroup::First;
+      uint32_t baselineTrack;
       if (sameSideInBaselineWM != isFirstBaseline) {
         baselineSharingGroup = BaselineSharingGroup::Last;
         state |= ItemState::eLastBaselineSharingGroup;

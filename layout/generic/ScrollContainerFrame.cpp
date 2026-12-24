@@ -267,6 +267,7 @@ ScrollContainerFrame::ScrollContainerFrame(ComputedStyle* aStyle,
       mPostedReflowCallback(false),
       mMayHaveDirtyFixedChildren(false),
       mUpdateScrollbarAttributes(false),
+      mPendingScrollbarActivityUpdate(false),
       mHasBeenScrolledRecently(false),
       mWillBuildScrollableLayer(false),
       mInactiveWithActiveDescendantScrollFrames(false),
@@ -317,6 +318,25 @@ static nsSliderFrame* GetSliderFrame(nsIFrame* aScrollbarFrame) {
     }
   }
   return nullptr;
+}
+
+void ScrollContainerFrame::ScrollbarActivityChanged() {
+  if (!mPendingScrollbarActivityUpdate) {
+    UpdateScrollbarActivity();
+  }
+}
+
+void ScrollContainerFrame::UpdateScrollbarActivity() {
+  for (auto* scrollbar : {mHScrollbarBox, mVScrollbarBox}) {
+    if (!scrollbar) {
+      continue;
+    }
+    if (mScrollbarActivity && IsScrollbarPartShown(scrollbar)) {
+      mScrollbarActivity->UpdateScrollbar(*scrollbar);
+    } else if (mPendingScrollbarActivityUpdate) {
+      ScrollbarActivity::ResetScrollbar(*scrollbar);
+    }
+  }
 }
 
 void ScrollContainerFrame::ScrollbarActivityStarted() const {
@@ -1585,8 +1605,9 @@ void ScrollContainerFrame::Reflow(nsPresContext* aPresContext,
   mOnlyNeedVScrollbarToScrollVVInsideLV =
       state.mOnlyNeedVScrollbarToScrollVVInsideLV;
 
-  bool didHaveHScrollbar = mHasHorizontalScrollbar;
-  bool didHaveVScrollbar = mHasVerticalScrollbar;
+  const bool visibilityChanged =
+      mHasHorizontalScrollbar != state.mShowHScrollbar ||
+      mHasVerticalScrollbar != state.mShowVScrollbar;
   mHasHorizontalScrollbar = state.mShowHScrollbar;
   mHasVerticalScrollbar = state.mShowVScrollbar;
   const nsRect& newScrollPort = ScrollPort();
@@ -1597,12 +1618,14 @@ void ScrollContainerFrame::Reflow(nsPresContext* aPresContext,
       !oldScrolledAreaBounds.IsEqualEdges(newScrolledAreaBounds);
   if (mSkippedScrollbarLayout || reflowHScrollbar || reflowVScrollbar ||
       reflowScrollCorner || HasAnyStateBits(NS_FRAME_IS_DIRTY) ||
-      didHaveHScrollbar != state.mShowHScrollbar ||
-      didHaveVScrollbar != state.mShowVScrollbar ||
+      visibilityChanged ||
       didOnlyHScrollbar != mOnlyNeedHScrollbarToScrollVVInsideLV ||
       didOnlyVScrollbar != mOnlyNeedVScrollbarToScrollVVInsideLV ||
       mScrollPortOrScrolledAreaBoundsChanged) {
     mSkippedScrollbarLayout = false;
+    if (visibilityChanged && mScrollbarActivity) {
+      mPendingScrollbarActivityUpdate = true;
+    }
     ScrollContainerFrame::SetScrollbarVisibility(mHScrollbarBox,
                                                  state.mShowHScrollbar);
     ScrollContainerFrame::SetScrollbarVisibility(mVScrollbarBox,
@@ -1644,8 +1667,7 @@ void ScrollContainerFrame::Reflow(nsPresContext* aPresContext,
   // UpdateVisualViewportSizeForPotentialScrollbarChange call above because that
   // is what updates the visual viewport size and we need it to be up to date.
   if (mIsRoot && !state.OverlayScrollbars() &&
-      (didHaveHScrollbar != state.mShowHScrollbar ||
-       didHaveVScrollbar != state.mShowVScrollbar ||
+      (visibilityChanged ||
        didOnlyHScrollbar != mOnlyNeedHScrollbarToScrollVVInsideLV ||
        didOnlyVScrollbar != mOnlyNeedVScrollbarToScrollVVInsideLV) &&
       PresShell()->IsVisualViewportOffsetSet()) {
@@ -1770,6 +1792,7 @@ void ScrollContainerFrame::HandleScrollbarStyleSwitching() {
   if (mScrollbarActivity && !PresContext()->UseOverlayScrollbars()) {
     mScrollbarActivity->Destroy();
     mScrollbarActivity = nullptr;
+    mPendingScrollbarActivityUpdate = true;
   } else if (!mScrollbarActivity && PresContext()->UseOverlayScrollbars()) {
     mScrollbarActivity = MakeRefPtr<ScrollbarActivity>(this);
   }
@@ -4401,10 +4424,18 @@ void ScrollContainerFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   set.MoveTo(aLists);
 
   if (aBuilder->IsPaintingToWindow()) {
-    mInactiveWithActiveDescendantScrollFrames =
+    const bool inactiveWithActiveDescendants =
         !mWillBuildScrollableLayer &&
         aBuilder->GetNumActiveScrollframesEncountered() >
             numActiveScrollframesBefore;
+    const bool visitedAllDescendants = !aBuilder->IsPartialUpdate() ||
+                                       IsFrameModified() ||
+                                       aBuilder->InInvalidSubtree();
+    // If we didn't visit all of our descendant frames we might have missed an
+    // active one, so we can set the flag but not clear it.
+    if (inactiveWithActiveDescendants || visitedAllDescendants) {
+      mInactiveWithActiveDescendantScrollFrames = inactiveWithActiveDescendants;
+    }
   }
 }
 
@@ -6304,7 +6335,7 @@ bool ScrollContainerFrame::IsScrollbarPartShown(const nsIFrame* aPart) const {
 
 nsScrollbarFrame* ScrollContainerFrame::GetShownScrollbarBox(
     bool aVertical) const {
-  nsScrollbarFrame* scrollbar = aVertical ? mVScrollbarBox : mHScrollbarBox;
+  nsScrollbarFrame* scrollbar = GetScrollbarBox(aVertical);
   return scrollbar && IsScrollbarPartShown(scrollbar) ? scrollbar : nullptr;
 }
 
@@ -6466,6 +6497,26 @@ static bool HasFixedPosChildPaintedWithoutFixedPosItem(nsIFrame* aViewport) {
   return false;
 }
 
+void ScrollContainerFrame::MarkModifiedIfActivationNeedsRebuild() {
+  // For a scroll frame that was painted previously without a displayport but
+  // with active child scrollframes we need to check if its scroll range is
+  // becoming non-zero and hence will be activated on the next paint so that we
+  // can mark it modified so that all of its children will get their display
+  // list rebuilt so their ASR is updated to this new parent ASR that is
+  // inserted by the activation. A root scroll frame needs the same if a
+  // position:fixed child of the viewport was painted without an
+  // nsDisplayFixedPosition, which it gets once the root scroll frame has a
+  // displayport. We use as many conditions as possible to try to limit
+  // potential performance decreases caused by HasDisplayPort, WantAsyncScroll,
+  // and MarkNeedsDisplayItemRebuild (the rebuild it triggers).
+  if (!IsFrameModified() && !DisplayPortUtils::HasDisplayPort(GetContent()) &&
+      WantAsyncScroll() &&
+      (mInactiveWithActiveDescendantScrollFrames ||
+       (mIsRoot && HasFixedPosChildPaintedWithoutFixedPosItem(GetParent())))) {
+    MarkNeedsDisplayItemRebuild();
+  }
+}
+
 bool ScrollContainerFrame::ReflowFinished() {
   mPostedReflowCallback = false;
 
@@ -6578,24 +6629,14 @@ bool ScrollContainerFrame::ReflowFinished() {
     }
   }
 
-  // For a scroll frame that was painted previously without a displayport but
-  // with active child scrollframes we need to check if its scroll range is
-  // becoming non-zero and hence will be activated on the next paint so that we
-  // can mark it modified so that all of its children will get their display
-  // list rebuilt so their ASR is updated to this new parent ASR that is
-  // inserted by the activation. A root scroll frame needs the same if a
-  // position:fixed child of the viewport was painted without an
-  // nsDisplayFixedPosition, which it gets once the root scroll frame has a
-  // displayport. We use as many conditions as possible to try to limit
-  // potential performance decreases caused by HasDisplayPort, WantAsyncScroll,
-  // and MarkNeedsDisplayItemRebuild (the rebuild it triggers).
-  if (mScrollPortOrScrolledAreaBoundsChanged && !IsFrameModified() &&
-      !DisplayPortUtils::HasDisplayPort(GetContent()) && WantAsyncScroll() &&
-      (mInactiveWithActiveDescendantScrollFrames ||
-       (mIsRoot && HasFixedPosChildPaintedWithoutFixedPosItem(GetParent())))) {
-    MarkNeedsDisplayItemRebuild();
+  if (mScrollPortOrScrolledAreaBoundsChanged) {
+    MarkModifiedIfActivationNeedsRebuild();
   }
 
+  if (mPendingScrollbarActivityUpdate) {
+    UpdateScrollbarActivity();
+    mPendingScrollbarActivityUpdate = false;
+  }
   if (!mUpdateScrollbarAttributes) {
     return false;
   }
@@ -6710,6 +6751,10 @@ bool ScrollContainerFrame::ComputeCustomOverflow(
   ScrollDirections overflowChange =
       GetOverflowChange(scrolledRect, mPrevScrolledRect);
   mPrevScrolledRect = scrolledRect;
+
+  if (!overflowChange.isEmpty()) {
+    MarkModifiedIfActivationNeedsRebuild();
+  }
 
   bool needReflow = false;
   nsPoint scrollPosition = GetScrollPosition();

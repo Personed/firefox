@@ -324,6 +324,38 @@ class NimbusMessagingStorageTest {
     }
 
     @Test
+    fun `GIVEN disabled message WHEN calling getMessages THEN filter out the disabled message`() = runTest {
+        val messages =
+            mapOf(
+                "disabled-message" to createMessageData(style = "high-priority", enabled = false),
+                "normal-message" to createMessageData(style = "high-priority"),
+            )
+        val styles = mapOf("high-priority" to createStyle(priority = 100))
+        val (messagingFeature, _) =
+            createMessagingFeature(
+                styles = styles,
+                messages = messages,
+            )
+
+        val storage =
+            NimbusMessagingStorage(
+                testContext,
+                metadataStorage,
+                reportMalformedMessage,
+                nimbus,
+                messagingFeature,
+            )
+
+        val results = storage.getMessages()
+
+        assertEquals(2, results.size)
+        assertFalse(malformedWasReported)
+
+        val message = storage.getNextMessage(HOMESCREEN, results)!!
+        assertEquals("normal-message", message.id)
+    }
+
+    @Test
     fun `GIVEN a malformed message WHEN calling getMessages THEN provide a list of messages ignoring the malformed one`() =
         runTest {
             val messages = storage.getMessages()
@@ -333,6 +365,37 @@ class NimbusMessagingStorageTest {
             assertEquals("message-1", firstMessage.metadata.id)
             assertTrue(messages.size == 2)
             assertTrue(malformedWasReported)
+        }
+
+    @Test
+    fun `GIVEN surface keys WHEN calling getMessages THEN drop and report the messages that their surfaces cannot show`() =
+        runTest {
+            val (messagingFeature, _) =
+                createMessagingFeature(
+                    messages =
+                        mapOf(
+                            "card" to createMessageData(surface = HOMESCREEN),
+                            "not-a-card" to createMessageData(surface = HOMESCREEN),
+                            "control" to createMessageData(surface = HOMESCREEN, isControl = true),
+                            "notification" to createMessageData(surface = NOTIFICATION),
+                        )
+                )
+            val homescreenKey =
+                MessageSurfaceKey(HOMESCREEN) { message ->
+                    if (message.id == "card") TypedMessage(message.id, NoSurfaceOptions, TestContent) else null
+                }
+            val storage =
+                NimbusMessagingStorage(
+                    testContext,
+                    metadataStorage,
+                    reportMalformedMessage,
+                    nimbus,
+                    messagingFeature,
+                    surfaceKeys = listOf(homescreenKey),
+                )
+
+            assertEquals(listOf("card", "control", "notification"), storage.getMessages().map { it.id })
+            assertEquals(setOf("not-a-card"), malformedMessageIds)
         }
 
     @Test
@@ -476,8 +539,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -504,8 +566,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -523,8 +584,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -546,8 +606,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -569,8 +628,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -588,8 +646,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 createMessageData(surface = HOMESCREEN),
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -610,8 +667,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -638,8 +694,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -647,8 +702,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "control-id",
                 controlMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -677,8 +731,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -686,8 +739,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "control-id",
                 controlMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -718,8 +770,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -727,8 +778,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "incorrect-id",
                 incorrectMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -736,8 +786,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "control-id",
                 controlMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -950,6 +999,7 @@ class NimbusMessagingStorageTest {
         surface: MessageSurfaceId = HOMESCREEN,
         isControl: Boolean = false,
         experiment: String? = null,
+        enabled: Boolean = true,
     ) =
         MessageData(
             action = action,
@@ -960,6 +1010,7 @@ class NimbusMessagingStorageTest {
             isControl = isControl,
             text = Res.string(text),
             experiment = experiment,
+            enabled = enabled,
         )
 
     private fun createMessagingFeature(
@@ -999,8 +1050,13 @@ class NimbusMessagingStorageTest {
         return style1
     }
 
+    private object TestContent : MessageContent
+
     companion object {
         private const val HOMESCREEN = "homescreen"
         private const val NOTIFICATION = "notification"
     }
+
+    private val Message.messageAction: MessageAction
+        get() = MessageAction(action = data.action, actionParams = data.actionParams)
 }

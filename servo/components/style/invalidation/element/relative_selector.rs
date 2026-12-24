@@ -832,7 +832,11 @@ where
     }
 }
 
+#[inline]
 fn in_featureless_compound(dependency: &Dependency) -> MatchesFeaturelessHost {
+    if !dependency.selector.has_featureless_matching_selector() {
+        return MatchesFeaturelessHost::Never;
+    }
     compound_matches_featureless_host(
         &mut dependency.selector.iter_from(dependency.selector_offset),
         // Need to err on the side of over-invalidating.
@@ -986,30 +990,19 @@ where
         handled: &mut HandledAnchors<E>,
     ) {
         if invalidation.featureless != MatchesFeaturelessHost::Never {
-            if !matches!(
-                invalidation.kind,
-                RelativeDependencyInvalidationKind::Ancestors
-                    | RelativeDependencyInvalidationKind::Parent
-            ) {
-                return;
-            }
-            if matches!(
-                invalidation.kind,
-                RelativeDependencyInvalidationKind::Parent
-            ) && !element.parent_node_is_shadow_root()
-            {
-                return;
-            }
-
-            let Some(host) = element.containing_shadow_host() else {
-                return;
+            let can_reach_host = match invalidation.kind {
+                RelativeDependencyInvalidationKind::Ancestors => true,
+                RelativeDependencyInvalidationKind::Parent => element.parent_node_is_shadow_root(),
+                _ => false,
             };
-            self.handle_anchor(
-                host,
-                RelativeSelectorAnchorMatchesFeaturelessHost::Yes,
-                invalidation,
-                handled,
-            );
+            if can_reach_host && let Some(host) = element.containing_shadow_host() {
+                self.handle_anchor(
+                    host,
+                    RelativeSelectorAnchorMatchesFeaturelessHost::Yes,
+                    invalidation,
+                    handled,
+                );
+            }
             if invalidation.featureless == MatchesFeaturelessHost::Only {
                 return;
             }
